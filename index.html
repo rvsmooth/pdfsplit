@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f9fc">
+<title>PageSplit — Private PDF Splitter</title>
+<style>
+:root{--bg:#f7f9fc;--panel:#fff;--text:#172033;--muted:#718096;--line:#e5eaf2;--blue:#356df3;--blue2:#2458d8;--soft:#edf3ff;--green:#16845b;--shadow:0 16px 50px rgba(30,52,91,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1040px;margin:auto;padding:28px 22px 60px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:52px}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:19px;letter-spacing:-.5px}.logo{width:38px;height:38px;border-radius:12px;background:var(--blue);display:grid;place-items:center;color:white;box-shadow:0 7px 16px #356df344}.logo svg{width:21px}.privacy{font-size:12px;color:var(--green);background:#e9f7f0;border:1px solid #d2efdf;border-radius:999px;padding:7px 12px;font-weight:650}
+.hero{text-align:center;margin-bottom:30px}.eyebrow{display:inline-flex;gap:7px;align-items:center;color:var(--blue);font-size:12px;font-weight:750;letter-spacing:1.1px;text-transform:uppercase}.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.1;letter-spacing:-1.8px;margin:13px 0 12px}.hero p{color:var(--muted);margin:0;font-size:16px}
+main{max-width:820px;margin:auto}.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:26px}.drop{border:1.5px dashed #b9c9e5;background:#fbfdff;border-radius:16px;padding:35px 18px;text-align:center;transition:.2s}.drop.over{border-color:var(--blue);background:var(--soft)}.upload-icon{width:54px;height:54px;background:var(--soft);color:var(--blue);border-radius:16px;display:grid;place-items:center;margin:0 auto 13px}.upload-icon svg{width:26px}.drop h2{font-size:17px;margin:0 0 5px}.drop p{color:var(--muted);font-size:13px;margin:0 0 16px}.primary{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-weight:700;box-shadow:0 5px 12px #356df32b}.primary:hover{background:var(--blue2)}.secondary{background:#fff;border:1px solid var(--line);color:#42506a;border-radius:9px;padding:9px 13px;font-weight:650}.hidden{display:none!important}
+.filebar{display:flex;align-items:center;gap:13px;padding:14px;border:1px solid var(--line);border-radius:13px;margin-top:17px}.pdficon{width:42px;height:42px;background:#fff0f0;color:#d84b4b;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px}.fileinfo{min-width:0;flex:1}.filename{font-weight:700;overflow-wrap:anywhere}.filesub{font-size:12px;color:var(--muted)}.section-title{font-size:14px;font-weight:750;margin:25px 0 12px}.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.mode{border:1px solid var(--line);border-radius:13px;padding:14px;text-align:left;background:#fff;color:var(--text);display:flex;gap:11px;align-items:flex-start;min-height:82px}.mode:hover{border-color:#b4c8f8}.mode.active{border:1.5px solid var(--blue);background:#f5f8ff}.mode .mi{width:34px;height:34px;border-radius:10px;background:#f0f3f8;display:grid;place-items:center;color:#52617a;flex:none}.mode.active .mi{background:#e5edff;color:var(--blue)}.mode strong{display:block;font-size:13px;margin:1px 0 3px}.mode small{display:block;color:var(--muted);font-size:11px;line-height:1.4}
+.controls{margin-top:16px;padding:17px;background:#f8faff;border:1px solid #e8eef9;border-radius:13px}.controls label{font-size:13px;font-weight:700;display:block;margin-bottom:7px}.controls input{width:100%;padding:11px 12px;border:1px solid #dce4f0;border-radius:9px;background:#fff;outline:none}.controls input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #356df31a}.hint{font-size:12px;color:var(--muted);margin:7px 0 0}.actions{display:flex;align-items:center;gap:12px;margin-top:20px}.actions .primary{flex:1;padding:13px}.status{font-size:13px;color:var(--muted);margin-top:13px;min-height:20px}.results{margin-top:22px;border-top:1px solid var(--line);padding-top:19px}.result-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.result-head strong{font-size:14px}.result-list{display:grid;gap:8px}.result-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:10px 12px;border-radius:10px}.result-item .rname{flex:1;font-size:13px;font-weight:650;overflow-wrap:anywhere}.download{color:var(--blue);font-size:12px;font-weight:750;text-decoration:none}.download:hover{text-decoration:underline}.note{display:flex;gap:10px;margin-top:18px;padding:13px 14px;border-radius:12px;background:#f0faf5;color:#356b53;font-size:12px}.note svg{flex:none;width:17px}.footer{text-align:center;color:#9aa5b5;font-size:12px;margin-top:24px}.footer a{color:#72819a}
+@media(max-width:600px){.wrap{padding:18px 14px 40px}header{margin-bottom:38px}.panel{padding:16px}.modes{grid-template-columns:1fr}.mode{min-height:68px}.drop{padding:28px 13px}.actions{flex-direction:column}.actions button{width:100%}.result-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h7M9 17h7"/></svg></div>PageSplit</div>
+  <div class="privacy">● Files stay on your device</div>
+</header>
+<div class="hero">
+  <div class="eyebrow">✦ Simple · Private · Free</div>
+  <h1>Split PDFs, simply.</h1>
+  <p>Separate pages or extract the parts you need — right in your browser.</p>
+</div>
+<main>
+<section class="panel">
+  <div class="drop" id="drop">
+    <div class="upload-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></div>
+    <h2>Drop your PDF here</h2><p>or choose a file from your device · PDF up to your browser's available memory</p>
+    <button class="primary" id="browse">Choose PDF</button>
+    <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
+  </div>
+  <div class="filebar hidden" id="filebar">
+    <div class="pdficon">PDF</div><div class="fileinfo"><div class="filename" id="filename"></div><div class="filesub" id="filesub"></div></div>
+    <button class="secondary" id="change">Change</button>
+  </div>
+  <div class="section-title">How would you like to split?</div>
+  <div class="modes">
+    <button class="mode active" data-mode="each"><span class="mi">▤</span><span><strong>Every page</strong><small>Create one PDF for each page</small></span></button>
+    <button class="mode" data-mode="ranges"><span class="mi">✂</span><span><strong>Custom ranges</strong><small>Example: 1-3, 4-8, 9-12</small></span></button>
+    <button class="mode" data-mode="extract"><span class="mi">▣</span><span><strong>Extract pages</strong><small>Keep only the pages you choose</small></span></button>
+    <button class="mode" data-mode="interval"><span class="mi">⊞</span><span><strong>Split at intervals</strong><small>Make a new PDF every few pages</small></span></button>
+    <button class="mode" data-mode="compress"><span class="mi">⇩</span><span><strong>Compress PDF</strong><small>Reduce file size by adjusting image quality</small></span></button>
+    <button class="mode" data-mode="image"><span class="mi">▧</span><span><strong>Compress images</strong><small>JPG, PNG and WebP · target KB or MB size</small></span></button>
+  </div>
+  <div id="imageControls" class="controls hidden">
+    <label for="imageFiles">Choose images</label>
+    <input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple style="width:100%;padding:10px;border:1px solid #dce4f0;border-radius:9px;background:#fff">
+    <p class="hint" id="imageSelection">You can select multiple images.</p>
+    <label for="imageTarget" style="margin-top:14px">Target size for each image</label>
+    <div style="display:flex;gap:8px">
+      <input id="imageTarget" type="number" min="1" step="1" value="200" style="flex:1;min-width:0;padding:11px 12px;border:1px solid #dce4f0;border-radius:9px">
+      <select id="imageUnit" style="width:100px;padding:11px 9px;border:1px solid #dce4f0;border-radius:9px;background:#fff;color:var(--text)">
+        <option value="KB">KB</option><option value="MB">MB</option>
+      </select>
+    </div>
+    <p class="hint">Each image is compressed separately toward this target. Output is JPEG, so transparent areas in PNG images become white.</p>
+    <button class="primary" id="compressImages" style="width:100%;margin-top:14px">Compress images</button>
+  </div>
+  <div class="controls hidden" id="compressionControls">
+    <label for="compressionMethod">Compression method</label>
+    <select id="compressionMethod" style="width:100%;padding:11px 12px;border:1px solid #dce4f0;border-radius:9px;background:#fff;color:var(--text)">
+      <option value="quality">Choose image quality (%)</option>
+      <option value="target">Aim for a file size (MB)</option>
+    </select>
+    <div id="qualityOptions" style="margin-top:14px">
+      <label for="quality">Image quality: <strong id="qualityValue">65%</strong></label>
+      <input id="quality" type="range" min="10" max="100" value="65" step="5">
+      <p class="hint">Lower quality usually makes a smaller PDF; higher quality keeps more detail.</p>
+    </div>
+    <div id="targetOptions" class="hidden" style="margin-top:14px">
+      <label for="targetMB">Target PDF size (MB)</label>
+      <input id="targetMB" type="number" min="0.05" step="0.05" value="2" placeholder="e.g. 2">
+      <p class="hint">We'll try progressively lower image qualities to get near or below your target. The target cannot be guaranteed, especially for image-heavy documents.</p>
+    </div>
+    <p class="hint"><strong>Note:</strong> Compression rebuilds pages as images. Text will no longer be selectable or searchable, and links/forms may not be preserved.</p>
+  </div>
+  <div class="controls hidden" id="rangeControls">
+    <label for="ranges">Page ranges</label><input id="ranges" type="text" placeholder="1-3, 4-8, 9-12">
+    <p class="hint">Use commas to separate groups and hyphens for ranges. Example: 1-3, 5, 7-9.</p>
+  </div>
+  <div class="controls hidden" id="extractControls">
+    <label for="pages">Pages to extract</label><input id="pages" type="text" placeholder="1, 3, 5-7">
+    <p class="hint">Enter individual pages or ranges, separated by commas.</p>
+  </div>
+  <div class="controls hidden" id="intervalControls">
+    <label for="interval">Pages per PDF</label><input id="interval" type="number" min="1" step="1" value="5">
+    <p class="hint">For example, 5 creates groups of 5 pages, with any remainder in the last PDF.</p>
+  </div>
+  <div class="actions"><button class="primary" id="split" disabled>Split PDF</button><button class="secondary" id="reset">Reset</button></div>
+  <div class="status" id="status" role="status" aria-live="polite">Choose a PDF to get started.</div>
+  <div class="results hidden" id="results">
+    <div class="result-head"><strong id="resultCount">Your split PDFs</strong><button class="primary" id="zip">Download all (.zip)</button></div>
+    <div class="result-list" id="resultList"></div>
+  </div>
+  <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span><strong>Your privacy matters.</strong> Your PDF is processed locally in this browser. It is not uploaded to a server. Avoid closing this tab until your downloads finish.</span></div>
+</section>
+<div class="footer">Made for quick, private PDF splitting. No account required.</div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const fileInput=$('file'), drop=$('drop'), filebar=$('filebar'), splitBtn=$('split');
+  let sourceFile=null, sourceBytes=null, pageCount=0, mode='each', outputs=[];
+  if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const setStatus=(message,isError=false)=>{ $('status').textContent=message; $('status').style.color=isError?'#c03939':''; };
+  const formatSize=n=>n<1024*1024?(n/1024).toFixed(1)+' KB':(n/1024/1024).toFixed(2)+' MB';
+  function clearResults(){outputs=[];$('results').classList.add('hidden');$('resultList').innerHTML='';}
+  function setMode(next){
+    mode=next; document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
+    ['rangeControls','extractControls','intervalControls','compressionControls','imageControls'].forEach(id=>$(id).classList.add('hidden'));
+    const imageMode=mode==='image';
+    drop.classList.toggle('hidden',imageMode||!!sourceFile);
+    filebar.classList.toggle('hidden',imageMode||!sourceFile);
+    $('imageControls').classList.toggle('hidden',!imageMode);
+    splitBtn.classList.toggle('hidden',imageMode);
+    $('reset').classList.toggle('hidden',imageMode);
+    $('zip').disabled=false;
+    if(mode==='ranges')$('rangeControls').classList.remove('hidden');
+    if(mode==='extract')$('extractControls').classList.remove('hidden');
+    if(mode==='interval')$('intervalControls').classList.remove('hidden');
+    if(mode==='compress')$('compressionControls').classList.remove('hidden');
+    if(imageMode){clearResults();setStatus('Choose one or more images to compress.');}
+    else clearResults();
+  }
+  document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  $('quality').addEventListener('input',()=>{$('qualityValue').textContent=$('quality').value+'%';});
+  $('compressionMethod').addEventListener('change',()=>{
+    const target=$('compressionMethod').value==='target';
+    $('qualityOptions').classList.toggle('hidden',target);
+    $('targetOptions').classList.toggle('hidden',!target);
+  });
+  let selectedImages=[];
+  $('imageFiles').addEventListener('change',e=>{
+    selectedImages=Array.from(e.target.files||[]);
+    $('imageSelection').textContent=selectedImages.length?selectedImages.length+' image(s) selected · '+selectedImages.map(f=>f.name).join(', '):'You can select multiple images.';
+    clearResults();
+    setStatus(selectedImages.length?'Ready to compress '+selectedImages.length+' image(s).':'Choose one or more images.');
+  });
+  $('browse').onclick=()=>fileInput.click(); $('change').onclick=()=>fileInput.click();
+  function loadFile(file){
+    if(!file)return;
+    if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){setStatus('Please choose a PDF file.',true);return;}
+    sourceFile=file;sourceBytes=null;pageCount=0;clearResults();
+    $('filename').textContent=file.name;$('filesub').textContent=formatSize(file.size)+' · Reading PDF…';
+    filebar.classList.remove('hidden');drop.classList.add('hidden');splitBtn.disabled=true;setStatus('Reading your PDF…');
+    file.arrayBuffer().then(async bytes=>{
+      const doc=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:false});
+      pageCount=doc.getPageCount();sourceBytes=new Uint8Array(bytes);
+      $('filesub').textContent=formatSize(file.size)+' · '+pageCount+' page'+(pageCount===1?'':'s');
+      splitBtn.disabled=false;setStatus('Ready to split '+pageCount+' pages.');
+    }).catch(err=>{
+      sourceFile=null;sourceBytes=null;splitBtn.disabled=true;
+      setStatus(/encrypted|password/i.test(err.message)?'This PDF appears to be password-protected. Please use an unlocked PDF.':'Could not read this PDF. It may be damaged or unsupported.',true);
+      $('filesub').textContent='Could not read file';
+    });
+  }
+  fileInput.addEventListener('change',e=>{loadFile(e.target.files[0]);fileInput.value='';});
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+  function parseGroups(raw){
+    if(!raw.trim())throw Error('Enter at least one page or range.');
+    const groups=raw.split(',').map(part=>{
+      const s=part.trim(); if(!s)throw Error('There is an empty item in your page list.');
+      const m=s.match(/^(\d+)\s*(?:-\s*(\d+))?$/);if(!m)throw Error('Use page numbers and ranges like 1, 3-5, 8.');
+      const start=Number(m[1]),end=m[2]?Number(m[2]):start;
+      if(start<1||end<start||end>pageCount)throw Error('Page numbers must be between 1 and '+pageCount+'.');
+      return Array.from({length:end-start+1},(_,i)=>start-1+i);
+    });
+    return groups;
+  }
+  async function makePdf(indices){
+    const out=await PDFLib.PDFDocument.create();
+    const src=await PDFLib.PDFDocument.load(sourceBytes);
+    const copied=await out.copyPages(src,indices);copied.forEach(p=>out.addPage(p));
+    return await out.save();
+  }
+  function safeBase(){return sourceFile.name.replace(/\.pdf$/i,'').replace(/[^\w.-]+/g,'_')||'document';}
+  function saveBlob(bytes,name,type='application/pdf'){
+    const url=URL.createObjectURL(new Blob([bytes],{type}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+  function showOutputs(){
+    $('resultList').innerHTML='';
+    outputs.forEach((item,i)=>{
+      const row=document.createElement('div');row.className='result-item';
+      const ico=document.createElement('span');ico.className='pdficon';ico.textContent=item.type==='image/jpeg'?'IMG':'PDF';
+      const name=document.createElement('span');name.className='rname';name.textContent=item.name;
+      const link=document.createElement('a');link.className='download';link.href=URL.createObjectURL(new Blob([item.bytes],{type:item.type||'application/pdf'}));link.download=item.name;link.textContent='Download';
+      row.append(ico,name,link);$('resultList').append(row);
+    });
+    $('resultCount').textContent=outputs.length+' PDF'+(outputs.length===1?'':'s')+' created';
+    $('results').classList.remove('hidden');
+  }
+  async function compressOneImage(file,targetBytes){
+    const bitmap=await createImageBitmap(file);
+    const canvas=document.createElement('canvas');
+    canvas.width=bitmap.width;canvas.height=bitmap.height;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0);
+    bitmap.close?.();
+    const toJpeg=quality=>new Promise((resolve,reject)=>{
+      canvas.toBlob(blob=>blob?resolve(blob):reject(Error('This browser could not encode the image.')),'image/jpeg',quality);
+    });
+    let low=0.03,high=0.95,best=null;
+    // First try the highest quality, then binary-search for the best quality under target.
+    const maxBlob=await toJpeg(high);
+    if(maxBlob.size<=targetBytes)best=maxBlob;
+    else{
+      for(let i=0;i<9;i++){
+        const q=(low+high)/2;
+        const blob=await toJpeg(q);
+        if(blob.size<=targetBytes){best=blob;low=q;}
+        else high=q;
+      }
+    }
+    if(!best)best=await toJpeg(0.03);
+    canvas.width=canvas.height=1;
+    return new Uint8Array(await best.arrayBuffer());
+  }
+  splitBtn.addEventListener('click',async()=>{
+    if(!sourceBytes)return;splitBtn.disabled=true;$('zip').disabled=true;clearResults();setStatus('Splitting your PDF…');
+    try{
+      if(mode==='compress'){
+        if(!window.pdfjsLib)throw Error('The PDF rendering library did not load. Check your internet connection and refresh the page.');
+        const useTarget=$('compressionMethod').value==='target';
+        const targetBytes=Number($('targetMB').value)*1024*1024;
+        if(useTarget&&(!Number.isFinite(targetBytes)||targetBytes<=0))throw Error('Enter a target size greater than zero MB.');
+        const loadingTask=pdfjsLib.getDocument({data:sourceBytes.slice()});
+        const pdf=await loadingTask.promise;
+        const qualities=useTarget?[0.85,0.7,0.55,0.4,0.28,0.18,0.1]:[Number($('quality').value)/100];
+        let bestBytes=null, bestQuality=null;
+        for(let attempt=0;attempt<qualities.length;attempt++){
+          const quality=qualities[attempt];
+          setStatus('Compressing at '+Math.round(quality*100)+'% image quality (attempt '+(attempt+1)+' of '+qualities.length+')…');
+          const out=await PDFLib.PDFDocument.create();
+          for(let i=1;i<=pdf.numPages;i++){
+            setStatus('Compressing page '+i+' of '+pdf.numPages+' at '+Math.round(quality*100)+'%…');
+            const page=await pdf.getPage(i);
+            const baseViewport=page.getViewport({scale:1});
+            const scale=Math.min(1.6,2500/Math.max(baseViewport.width,baseViewport.height));
+            const viewport=page.getViewport({scale:Math.max(0.75,scale)});
+            const canvas=document.createElement('canvas');
+            canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+            const context=canvas.getContext('2d',{alpha:false});
+            context.fillStyle='#ffffff';context.fillRect(0,0,canvas.width,canvas.height);
+            await page.render({canvasContext:context,viewport}).promise;
+            const dataUrl=canvas.toDataURL('image/jpeg',quality);
+            const jpgBytes=Uint8Array.from(atob(dataUrl.split(',')[1]),c=>c.charCodeAt(0));
+            const image=await out.embedJpg(jpgBytes);
+            const outPage=out.addPage([baseViewport.width,baseViewport.height]);
+            outPage.drawImage(image,{x:0,y:0,width:baseViewport.width,height:baseViewport.height});
+            canvas.width=canvas.height=1;
+            page.cleanup();
+          }
+          const candidate=await out.save();
+          bestBytes=candidate;bestQuality=quality;
+          if(!useTarget||candidate.length<=targetBytes)break;
+        }
+        outputs=[{name:safeBase()+'_compressed.pdf',bytes:bestBytes}];
+        showOutputs();
+        const reduction=Math.round((1-bestBytes.length/sourceBytes.length)*100);
+        const sizeText=reduction>=0?reduction+'% smaller':Math.abs(reduction)+'% larger';
+        const targetNote=useTarget?(bestBytes.length<=targetBytes?' Target reached.':' Could not reach the requested size at the lowest quality; this is the smallest attempt.'):'';
+        setStatus('Compression complete: '+formatSize(bestBytes.length)+' ('+sizeText+' than original), using '+Math.round(bestQuality*100)+'% image quality.'+targetNote);
+        $('zip').disabled=false;
+        return;
+      }
+      let groups=[];
+      if(mode==='each')groups=Array.from({length:pageCount},(_,i)=>[i]);
+      if(mode==='ranges')groups=parseGroups($('ranges').value);
+      if(mode==='extract')groups=parseGroups($('pages').value);
+      if(mode==='interval'){
+        const n=Number($('interval').value);if(!Number.isInteger(n)||n<1)throw Error('Enter a whole number greater than zero.');
+        for(let i=0;i<pageCount;i+=n)groups.push(Array.from({length:Math.min(n,pageCount-i)},(_,j)=>i+j));
+      }
+      if(!groups.length)throw Error('No pages selected.');
+      if(groups.length>500)throw Error('Please create 500 or fewer output files at a time.');
+      const base=safeBase();outputs=[];
+      for(let i=0;i<groups.length;i++){
+        const indices=groups[i];const bytes=await makePdf(indices);
+        let suffix;
+        if(mode==='each')suffix='page_'+String(indices[0]+1).padStart(3,'0');
+        else if(mode==='ranges')suffix='pages_'+(indices[0]+1)+'-'+(indices[indices.length-1]+1);
+        else if(mode==='extract')suffix='extract_'+String(i+1).padStart(2,'0');
+        else suffix='part_'+String(i+1).padStart(2,'0');
+        outputs.push({name:base+'_'+suffix+'.pdf',bytes});
+        setStatus('Creating PDF '+(i+1)+' of '+groups.length+'…');
+      }
+      showOutputs();setStatus('Done! Your '+outputs.length+' PDF file'+(outputs.length===1?' is':'s are')+' ready to download.');$('zip').disabled=false;
+    }catch(err){setStatus(err.message||'Something went wrong while splitting the PDF.',true);}
+    finally{splitBtn.disabled=!sourceBytes;}
+  });
+  $('compressImages').addEventListener('click',async()=>{
+    if(!selectedImages.length){setStatus('Choose at least one image first.',true);return;}
+    const amount=Number($('imageTarget').value);
+    const targetBytes=amount*($('imageUnit').value==='MB'?1024*1024:1024);
+    if(!Number.isFinite(targetBytes)||targetBytes<1024){setStatus('Enter a valid target size of at least 1 KB.',true);return;}
+    const button=$('compressImages');button.disabled=true;$('zip').disabled=true;clearResults();outputs=[];
+    try{
+      for(let i=0;i<selectedImages.length;i++){
+        const file=selectedImages[i];
+        if(!file.type.startsWith('image/'))throw Error(file.name+' is not a supported image.');
+        setStatus('Compressing image '+(i+1)+' of '+selectedImages.length+': '+file.name+'…');
+        const bytes=await compressOneImage(file,targetBytes);
+        const base=file.name.replace(/\.[^.]+$/,'').replace(/[^\w.-]+/g,'_')||'image';
+        outputs.push({name:base+'_compressed.jpg',bytes,type:'image/jpeg'});
+      }
+      showOutputs();
+      const details=outputs.map((o,i)=>selectedImages[i].name+': '+formatSize(o.bytes.length)).join(' · ');
+      setStatus('Finished compressing '+outputs.length+' image(s). '+details);
+      $('zip').disabled=false;
+    }catch(err){setStatus(err.message||'Could not compress the selected images.',true);}
+    finally{button.disabled=false;}
+  });
+  $('zip').addEventListener('click',async()=>{
+    if(!outputs.length)return;$('zip').disabled=true;setStatus('Preparing ZIP archive…');
+    try{const zip=new JSZip();outputs.forEach(o=>zip.file(o.name,o.bytes));const blob=await zip.generateAsync({type:'blob'});saveBlob(blob,safeBase()+'_split_files.zip','application/zip');setStatus('ZIP download is ready.');}
+    catch(e){setStatus('Could not create ZIP. Try downloading the PDFs individually.',true);}
+    finally{$('zip').disabled=false;}
+  });
+  $('reset').addEventListener('click',()=>{
+    sourceFile=null;sourceBytes=null;pageCount=0;outputs=[];selectedImages=[];$('imageFiles').value='';$('imageSelection').textContent='You can select multiple images.';filebar.classList.add('hidden');drop.classList.remove('hidden');splitBtn.classList.remove('hidden');$('reset').classList.remove('hidden');splitBtn.disabled=true;clearResults();
+    $('ranges').value='';$('pages').value='';$('interval').value='5';$('quality').value='65';$('qualityValue').textContent='65%';$('compressionMethod').value='quality';$('qualityOptions').classList.remove('hidden');$('targetOptions').classList.add('hidden');$('targetMB').value='2';setMode('each');setStatus('Choose a PDF to get started.');
+  });
+})();
+</script>
+</body>
+</html>

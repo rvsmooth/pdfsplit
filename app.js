@@ -109,6 +109,7 @@
     interval: 'intervalControls',
     compress: 'compressionControls',
     image: 'imageControls',
+    merge: 'mergeControls',
   };
 
   const fileInput = $('file');
@@ -123,6 +124,7 @@
   let outputs = [];
   let objectUrls = [];
   let selectedImages = [];
+  let mergeQueue = [];
 
   const setStatus = (msg, isError = false) => {
     $('status').textContent = msg;
@@ -204,15 +206,20 @@
     document.querySelectorAll('.mode').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
     Object.entries(MODE_CONTROLS).forEach(([key, id]) => $(id).classList.toggle('hidden', mode !== key));
 
-    const imageMode = mode === 'image';
-    drop.classList.toggle('hidden', imageMode || !!sourceFile);
-    filebar.classList.toggle('hidden', imageMode || !sourceFile);
-    splitBtn.classList.toggle('hidden', imageMode);
-    $('reset').classList.toggle('hidden', imageMode);
+    const standaloneMode = mode === 'image' || mode === 'merge';
+    drop.classList.toggle('hidden', standaloneMode || !!sourceFile);
+    filebar.classList.toggle('hidden', standaloneMode || !sourceFile);
+    splitBtn.classList.toggle('hidden', standaloneMode);
+    $('reset').classList.toggle('hidden', standaloneMode);
     $('zip').disabled = false;
 
     clearResults();
-    if (imageMode) setStatus('Choose one or more images to compress.');
+    if (mode === 'image') setStatus('Choose one or more images to compress.');
+    else if (mode === 'merge') {
+      setStatus(mergeQueue.length >= 2
+        ? `Ready to merge ${mergeQueue.length} PDFs.`
+        : 'Choose at least two PDFs to merge.');
+    }
   }
 
   document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -501,6 +508,148 @@
     }
   });
 
+  // PDF Merging
+  function renderMergeList() {
+    const list = $('mergeList');
+    list.innerHTML = '';
+    list.classList.toggle('hidden', mergeQueue.length === 0);
+
+    const totalPages = mergeQueue.reduce((sum, item) => sum + item.pages, 0);
+    $('mergeSelection').textContent = mergeQueue.length
+      ? `${mergeQueue.length} PDF(s) queued · ${totalPages} total page${totalPages === 1 ? '' : 's'}`
+      : 'Select two or more PDFs. You can add more files and reorder them below.';
+
+    $('mergePdfs').disabled = mergeQueue.length < 2;
+
+    mergeQueue.forEach((item, index) => {
+      const row = document.createElement('div');
+      row.className = 'merge-item';
+
+      const badge = document.createElement('span');
+      badge.className = 'merge-order';
+      badge.textContent = index + 1;
+
+      const meta = document.createElement('div');
+      meta.className = 'merge-meta';
+      const name = document.createElement('div');
+      name.className = 'merge-name';
+      name.textContent = item.file.name;
+      const sub = document.createElement('div');
+      sub.className = 'merge-sub';
+      sub.textContent = `${formatSize(item.file.size)} · ${item.pages} page${item.pages === 1 ? '' : 's'}`;
+      meta.append(name, sub);
+
+      const actions = document.createElement('div');
+      actions.className = 'merge-actions';
+
+      const upBtn = document.createElement('button');
+      upBtn.type = 'button';
+      upBtn.className = 'secondary';
+      upBtn.textContent = '↑';
+      upBtn.title = 'Move up';
+      upBtn.disabled = index === 0;
+      upBtn.onclick = () => {
+        [mergeQueue[index - 1], mergeQueue[index]] = [mergeQueue[index], mergeQueue[index - 1]];
+        renderMergeList();
+      };
+
+      const downBtn = document.createElement('button');
+      downBtn.type = 'button';
+      downBtn.className = 'secondary';
+      downBtn.textContent = '↓';
+      downBtn.title = 'Move down';
+      downBtn.disabled = index === mergeQueue.length - 1;
+      downBtn.onclick = () => {
+        [mergeQueue[index], mergeQueue[index + 1]] = [mergeQueue[index + 1], mergeQueue[index]];
+        renderMergeList();
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'secondary';
+      delBtn.textContent = '✕';
+      delBtn.title = 'Remove';
+      delBtn.onclick = () => {
+        mergeQueue.splice(index, 1);
+        clearResults();
+        renderMergeList();
+        setStatus(mergeQueue.length >= 2 ? `Ready to merge ${mergeQueue.length} PDFs.` : 'Choose at least two PDFs to merge.');
+      };
+
+      actions.append(upBtn, downBtn, delBtn);
+      row.append(badge, meta, actions);
+      list.appendChild(row);
+    });
+  }
+
+  $('mergeFiles').addEventListener('change', async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    clearResults();
+    setStatus('Reading selected PDFs…');
+
+    try {
+      for (const file of files) {
+        if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+          throw Error(`${file.name} is not a PDF file.`);
+        }
+        const buf = await file.arrayBuffer();
+        const doc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: false });
+        mergeQueue.push({
+          file,
+          bytes: new Uint8Array(buf),
+          pages: doc.getPageCount(),
+        });
+      }
+      renderMergeList();
+      setStatus(mergeQueue.length >= 2
+        ? `Ready to merge ${mergeQueue.length} PDFs.`
+        : 'Add at least one more PDF to merge.');
+    } catch (err) {
+      setStatus(
+        /encrypted|password/i.test(err.message)
+          ? 'One of the PDFs is password-protected. Please use unlocked PDFs.'
+          : (err.message || 'Could not read one of the selected PDFs.'),
+        true
+      );
+    }
+  });
+
+  $('mergePdfs').addEventListener('click', async () => {
+    if (mergeQueue.length < 2) return setStatus('Select at least two PDFs first.', true);
+
+    const btn = $('mergePdfs');
+    btn.disabled = true;
+    $('zip').disabled = true;
+    clearResults();
+
+    try {
+      const mergedDoc = await PDFLib.PDFDocument.create();
+
+      for (let i = 0; i < mergeQueue.length; i++) {
+        setStatus(`Merging PDF ${i + 1} of ${mergeQueue.length}: ${mergeQueue[i].file.name}…`);
+        const src = await PDFLib.PDFDocument.load(mergeQueue[i].bytes);
+        const copiedPages = await mergedDoc.copyPages(src, src.getPageIndices());
+        copiedPages.forEach(page => mergedDoc.addPage(page));
+      }
+
+      const mergedBytes = await mergedDoc.save();
+      let outName = ($('mergeName').value || 'merged.pdf').trim().replace(/[^\w.-]+/g, '_');
+      if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
+
+      outputs = [{ name: outName, bytes: mergedBytes }];
+      showOutputs();
+      setStatus(`Merged ${mergeQueue.length} PDFs (${mergedDoc.getPageCount()} pages total, ${formatSize(mergedBytes.length)}).`);
+      $('zip').disabled = false;
+    } catch (err) {
+      setStatus(err.message || 'Something went wrong while merging the PDFs.', true);
+    } finally {
+      btn.disabled = mergeQueue.length < 2;
+    }
+  });
+
   // ZIP & Reset
   $('zip').addEventListener('click', async () => {
     if (!outputs.length) return;
@@ -524,10 +673,14 @@
     sourceBytes = null;
     pageCount = 0;
     selectedImages = [];
+    mergeQueue = [];
     splitBtn.disabled = true;
 
     $('imageFiles').value = '';
     $('imageSelection').textContent = 'You can select multiple images.';
+    $('mergeFiles').value = '';
+    $('mergeName').value = 'merged.pdf';
+    renderMergeList();
     $('ranges').value = '';
     $('pages').value = '';
     $('interval').value = '5';

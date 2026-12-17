@@ -76,12 +76,78 @@
 
       <div class="section-title">How would you like to split?</div>
       <div class="modes">
-        <button class="mode active" data-mode="each"><span class="mi">▤</span><span><strong>Every page</strong><small>Create one PDF for each page</small></span></button>
-        <button class="mode" data-mode="ranges"><span class="mi">✂</span><span><strong>Custom ranges</strong><small>Example: 1-3, 4-8, 9-12</small></span></button>
-        <button class="mode" data-mode="extract"><span class="mi">▣</span><span><strong>Extract pages</strong><small>Keep only the pages you choose</small></span></button>
-        <button class="mode" data-mode="interval"><span class="mi">⊞</span><span><strong>Split at intervals</strong><small>Make a new PDF every few pages</small></span></button>
-        <button class="mode" data-mode="compress"><span class="mi">⇩</span><span><strong>Compress PDF</strong><small>Reduce file size by adjusting image quality</small></span></button>
-        <button class="mode" data-mode="image"><span class="mi">▧</span><span><strong>Compress images</strong><small>JPG, PNG and WebP · target KB or MB size</small></span></button>
+        <button class="mode active" data-mode="each">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="8" width="12" height="13" rx="2"/>
+              <path d="M4 16V5a2 2 0 0 1 2-2h9"/>
+            </svg>
+          </span>
+          <span><strong>Every page</strong><small>Create one PDF for each page</small></span>
+        </button>
+
+        <button class="mode" data-mode="ranges">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h6M14 7h6M4 12h16M4 17h6M14 17h6"/>
+            </svg>
+          </span>
+          <span><strong>Custom ranges</strong><small>Example: 1-3, 4-8, 9-12</small></span>
+        </button>
+
+        <button class="mode" data-mode="extract">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <polyline points="9 15 11 17 15 13"/>
+            </svg>
+          </span>
+          <span><strong>Extract pages</strong><small>Keep only the pages you choose</small></span>
+        </button>
+
+        <button class="mode" data-mode="interval">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="3 3"/>
+              <path d="M7 4h10v4H7zM7 16h10v4H7z"/>
+            </svg>
+          </span>
+          <span><strong>Split at intervals</strong><small>Make a new PDF every few pages</small></span>
+        </button>
+
+        <button class="mode" data-mode="compress">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 14 10 14 10 20"/>
+              <polyline points="20 10 14 10 14 4"/>
+              <line x1="14" y1="10" x2="21" y2="3"/>
+              <line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </span>
+          <span><strong>Compress PDF</strong><small>Reduce file size by adjusting image quality</small></span>
+        </button>
+
+        <button class="mode" data-mode="image">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </span>
+          <span><strong>Compress images</strong><small>JPG, PNG and WebP · target KB or MB size</small></span>
+        </button>
+
+        <button class="mode" data-mode="merge">
+          <span class="mi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6h13M8 12h13M8 18h13"/>
+              <path d="M3 6l2 2-2 2M3 14l2 2-2 2"/>
+            </svg>
+          </span>
+          <span><strong>Merge PDFs</strong><small>Combine multiple PDF files into one</small></span>
+        </button>
       </div>
 
       <div class="controls hidden" id="imageControls">
@@ -95,6 +161,16 @@
         </div>
         <p class="hint">Each image is compressed separately toward this target. Output is JPEG, so transparent areas in PNG images become white.</p>
         <button class="primary full mt" id="compressImages">Compress images</button>
+      </div>
+
+      <div class="controls hidden" id="mergeControls">
+        <label for="mergeFiles">Choose PDFs to merge</label>
+        <input id="mergeFiles" type="file" accept="application/pdf,.pdf" multiple>
+        <p class="hint" id="mergeSelection">Select two or more PDFs. You can add more files and reorder them below.</p>
+        <div class="merge-list hidden" id="mergeList"></div>
+        <label for="mergeName" class="mt">Output filename</label>
+        <input id="mergeName" type="text" value="merged.pdf" placeholder="merged.pdf">
+        <button class="primary full mt" id="mergePdfs" disabled>Merge PDFs</button>
       </div>
 
       <div class="controls hidden" id="compressionControls">

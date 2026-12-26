@@ -96,7 +96,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .hidden { display: none !important; }
 .mt { margin-top: 14px; }
-.full { width: 100%; }
 
 .wrap { max-width: 1040px; margin: auto; padding: 28px 22px 60px; }
 
@@ -368,15 +367,17 @@ main { max-width: 820px; margin: auto; }
   gap: 8px;
 }
 
-.file-row {
+.file-row,
+.result-item {
   display: flex;
   align-items: center;
   gap: 12px;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 11px 12px;
   border-radius: 12px;
 }
+
+.file-row { padding: 11px 12px; }
 
 .file-order {
   width: 24px;
@@ -469,15 +470,7 @@ main { max-width: 820px; margin: auto; }
 .result-head strong { font-size: 14px; }
 .result-list { display: grid; gap: 8px; }
 
-.result-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  padding: 10px 12px;
-  border-radius: 12px;
-}
+.result-item { padding: 10px 12px; }
 
 .result-item .rmeta { flex: 1; min-width: 0; }
 .result-item .rname { display: block; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }

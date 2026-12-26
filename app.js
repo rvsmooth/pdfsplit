@@ -1,6 +1,18 @@
 (() => {
   const $ = id => document.getElementById(id);
 
+  const el = (tag, className = '', text = '') => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== '') node.textContent = text;
+    return node;
+  };
+
+  const plural = (n, word, suffix = 's') => `${n} ${word}${n === 1 ? '' : suffix}`;
+
+  const sanitizeName = (name, fallback) =>
+    name.replace(/[^\w.-]+/g, '_') || fallback;
+
   // Theme
   const themeBtn = $('themeToggle');
   const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -45,9 +57,7 @@
     const colors = ['var(--blue)', '#ec4899', '#8b5cf6', 'var(--green)'];
 
     for (let i = 0; i < 14; i++) {
-      const p = document.createElement('span');
-      p.className = 'egg-particle';
-      p.textContent = symbols[i % symbols.length];
+      const p = el('span', 'egg-particle', symbols[i % symbols.length]);
       p.style.color = colors[i % colors.length];
       const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
       const dist = 45 + Math.random() * 65;
@@ -152,6 +162,7 @@
     image: 'Compress images',
   };
 
+  const modeButtons = document.querySelectorAll('.mode');
   const fileInput = $('file');
   const drop = $('drop');
   const fileTray = $('fileTray');
@@ -159,6 +170,11 @@
   const fileTraySummary = $('fileTraySummary');
   const addMoreBtn = $('addMore');
   const actionBtn = $('split');
+  const statusEl = $('status');
+  const resultsEl = $('results');
+  const resultListEl = $('resultList');
+  const resultCountEl = $('resultCount');
+  const zipBtn = $('zip');
 
   let sourceFile = null;
   let sourceBytes = null;
@@ -179,17 +195,26 @@
     || /\.(jpe?g|png|webp)$/i.test(file.name);
 
   const setStatus = (msg, isError = false) => {
-    $('status').textContent = msg;
-    $('status').style.color = isError ? 'var(--danger)' : '';
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? 'var(--danger)' : '';
   };
 
   const formatSize = n => n < 1024 * 1024
     ? (n / 1024).toFixed(1) + ' KB'
     : (n / 1024 / 1024).toFixed(2) + ' MB';
 
-  const safeBase = () => (sourceFile?.name || 'pagesplit')
-    .replace(/\.pdf$/i, '')
-    .replace(/[^\w.-]+/g, '_') || 'document';
+  const safeBase = () => sanitizeName(
+    (sourceFile?.name || 'pagesplit').replace(/\.pdf$/i, ''),
+    'document'
+  );
+
+  function resetSinglePdf() {
+    sourceFile = null;
+    sourceBytes = null;
+    sourceStatus = '';
+    sourceReading = false;
+    pageCount = 0;
+  }
 
   function updateActionButton() {
     actionBtn.textContent = ACTION_LABELS[mode] || 'Run';
@@ -205,11 +230,11 @@
   function updateReadyStatus() {
     if (mode === 'image') {
       setStatus(selectedImages.length
-        ? `Ready to compress ${selectedImages.length} image${selectedImages.length === 1 ? '' : 's'}.`
+        ? `Ready to compress ${plural(selectedImages.length, 'image')}.`
         : 'Choose one or more images to compress.');
     } else if (mode === 'merge') {
       setStatus(mergeQueue.length >= 2
-        ? `Ready to merge ${mergeQueue.length} PDFs.`
+        ? `Ready to merge ${plural(mergeQueue.length, 'PDF')}.`
         : mergeQueue.length === 1
           ? 'Add at least one more PDF to merge.'
           : 'Choose at least two PDFs to merge.');
@@ -217,7 +242,7 @@
       setStatus('Reading your PDF…');
     } else if (sourceBytes) {
       const verb = mode === 'compress' ? 'compress' : mode === 'extract' ? 'extract from' : 'split';
-      setStatus(`Ready to ${verb} ${pageCount} page${pageCount === 1 ? '' : 's'}.`);
+      setStatus(`Ready to ${verb} ${plural(pageCount, 'page')}.`);
     } else {
       setStatus('Choose a PDF to get started.');
     }
@@ -227,17 +252,43 @@
     objectUrls.forEach(url => URL.revokeObjectURL(url));
     objectUrls = [];
     outputs = [];
-    $('results').classList.add('hidden');
-    $('resultList').innerHTML = '';
+    resultsEl.classList.add('hidden');
+    resultListEl.innerHTML = '';
+  }
+
+  function syncFileChange() {
+    clearResults();
+    renderFileArea();
+    updateReadyStatus();
   }
 
   function saveBlob(blob, name) {
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = el('a');
     a.href = url;
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function createWhiteCanvas(width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    return { canvas, ctx };
+  }
+
+  async function readPdfFile(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      const doc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: false });
+      return { bytes: new Uint8Array(buf), pages: doc.getPageCount() };
+    } catch (err) {
+      throw Object.assign(err, { isEncrypted: /encrypted|password/i.test(err.message) });
+    }
   }
 
   function canvasToJpegBytes(canvas, quality) {
@@ -253,40 +304,22 @@
   }
 
   function createFileRow({ badgeText, badgeClass = '', orderNum = null, name, sub, actions = [] }) {
-    const row = document.createElement('div');
-    row.className = 'file-row';
+    const row = el('div', 'file-row');
 
     if (orderNum !== null) {
-      const order = document.createElement('span');
-      order.className = 'file-order';
-      order.textContent = orderNum;
-      row.append(order);
+      row.append(el('span', 'file-order', orderNum));
     }
 
-    const badge = document.createElement('div');
-    badge.className = badgeClass ? `pdficon ${badgeClass}` : 'pdficon';
-    badge.textContent = badgeText;
-
-    const meta = document.createElement('div');
-    meta.className = 'fileinfo';
-    const nameEl = document.createElement('div');
-    nameEl.className = 'filename';
-    nameEl.textContent = name;
-    const subEl = document.createElement('div');
-    subEl.className = 'filesub';
-    subEl.textContent = sub;
-    meta.append(nameEl, subEl);
-
+    const badge = el('div', badgeClass ? `pdficon ${badgeClass}` : 'pdficon', badgeText);
+    const meta = el('div', 'fileinfo');
+    meta.append(el('div', 'filename', name), el('div', 'filesub', sub));
     row.append(badge, meta);
 
     if (actions.length) {
-      const actWrap = document.createElement('div');
-      actWrap.className = 'row-actions';
+      const actWrap = el('div', 'row-actions');
       actions.forEach(({ label, title, disabled = false, onClick }) => {
-        const btn = document.createElement('button');
+        const btn = el('button', 'secondary', label);
         btn.type = 'button';
-        btn.className = 'secondary';
-        btn.textContent = label;
         btn.title = title;
         btn.setAttribute('aria-label', title);
         btn.disabled = disabled;
@@ -297,6 +330,12 @@
     }
 
     return row;
+  }
+
+  function moveMergeItem(index, delta) {
+    const target = index + delta;
+    [mergeQueue[index], mergeQueue[target]] = [mergeQueue[target], mergeQueue[index]];
+    renderFileArea();
   }
 
   function renderFileArea() {
@@ -311,60 +350,52 @@
 
     fileList.innerHTML = '';
 
-    if (mode === 'merge') {
-      const hasFiles = mergeQueue.length > 0;
-      drop.classList.toggle('hidden', hasFiles);
-      fileTray.classList.toggle('hidden', !hasFiles);
+    const hasFiles = mode === 'merge'
+      ? mergeQueue.length > 0
+      : mode === 'image'
+        ? selectedImages.length > 0
+        : Boolean(sourceFile);
 
+    drop.classList.toggle('hidden', hasFiles);
+    fileTray.classList.toggle('hidden', !hasFiles);
+
+    if (mode === 'merge') {
       const totalPages = mergeQueue.reduce((sum, item) => sum + item.pages, 0);
-      fileTraySummary.textContent = `${mergeQueue.length} PDF${mergeQueue.length === 1 ? '' : 's'} queued · ${totalPages} total page${totalPages === 1 ? '' : 's'}`;
+      fileTraySummary.textContent = `${plural(mergeQueue.length, 'PDF')} queued · ${totalPages} total page${totalPages === 1 ? '' : 's'}`;
 
       mergeQueue.forEach((item, index) => {
         fileList.append(createFileRow({
           badgeText: 'PDF',
           orderNum: index + 1,
           name: item.file.name,
-          sub: `${formatSize(item.file.size)} · ${item.pages} page${item.pages === 1 ? '' : 's'}`,
+          sub: `${formatSize(item.file.size)} · ${plural(item.pages, 'page')}`,
           actions: [
             {
               label: '↑',
               title: 'Move up',
               disabled: index === 0,
-              onClick: () => {
-                [mergeQueue[index - 1], mergeQueue[index]] = [mergeQueue[index], mergeQueue[index - 1]];
-                renderFileArea();
-              },
+              onClick: () => moveMergeItem(index, -1),
             },
             {
               label: '↓',
               title: 'Move down',
               disabled: index === mergeQueue.length - 1,
-              onClick: () => {
-                [mergeQueue[index], mergeQueue[index + 1]] = [mergeQueue[index + 1], mergeQueue[index]];
-                renderFileArea();
-              },
+              onClick: () => moveMergeItem(index, 1),
             },
             {
               label: '✕',
               title: 'Remove',
               onClick: () => {
                 mergeQueue.splice(index, 1);
-                clearResults();
-                renderFileArea();
-                updateActionButton();
-                updateReadyStatus();
+                syncFileChange();
               },
             },
           ],
         }));
       });
     } else if (mode === 'image') {
-      const hasFiles = selectedImages.length > 0;
-      drop.classList.toggle('hidden', hasFiles);
-      fileTray.classList.toggle('hidden', !hasFiles);
-
       const totalSize = selectedImages.reduce((sum, f) => sum + f.size, 0);
-      fileTraySummary.textContent = `${selectedImages.length} image${selectedImages.length === 1 ? '' : 's'} selected · ${formatSize(totalSize)}`;
+      fileTraySummary.textContent = `${plural(selectedImages.length, 'image')} selected · ${formatSize(totalSize)}`;
 
       selectedImages.forEach((file, index) => {
         fileList.append(createFileRow({
@@ -378,107 +409,77 @@
               title: 'Remove',
               onClick: () => {
                 selectedImages.splice(index, 1);
-                clearResults();
-                renderFileArea();
-                updateActionButton();
-                updateReadyStatus();
+                syncFileChange();
               },
             },
           ],
         }));
       });
-    } else {
-      const hasFile = !!sourceFile;
-      drop.classList.toggle('hidden', hasFile);
-      fileTray.classList.toggle('hidden', !hasFile);
-
-      if (sourceFile) {
-        fileTraySummary.textContent = '1 PDF selected';
-        fileList.append(createFileRow({
-          badgeText: 'PDF',
-          name: sourceFile.name,
-          sub: sourceStatus,
-          actions: [
-            {
-              label: '✕',
-              title: 'Remove PDF',
-              onClick: () => {
-                sourceFile = null;
-                sourceBytes = null;
-                sourceStatus = '';
-                sourceReading = false;
-                pageCount = 0;
-                clearResults();
-                renderFileArea();
-                updateActionButton();
-                updateReadyStatus();
-              },
+    } else if (sourceFile) {
+      fileTraySummary.textContent = '1 PDF selected';
+      fileList.append(createFileRow({
+        badgeText: 'PDF',
+        name: sourceFile.name,
+        sub: sourceStatus,
+        actions: [
+          {
+            label: '✕',
+            title: 'Remove PDF',
+            onClick: () => {
+              resetSinglePdf();
+              syncFileChange();
             },
-          ],
-        }));
-      }
+          },
+        ],
+      }));
     }
 
     updateActionButton();
   }
 
   function showOutputs() {
-    $('resultList').innerHTML = '';
+    resultListEl.innerHTML = '';
     outputs.forEach(item => {
       const isImg = item.type === 'image/jpeg';
       const url = URL.createObjectURL(new Blob([item.bytes], { type: item.type || 'application/pdf' }));
       objectUrls.push(url);
 
-      const row = document.createElement('div');
-      row.className = 'result-item';
+      const row = el('div', 'result-item');
+      const meta = el('div', 'rmeta');
+      meta.append(
+        el('span', 'rname', item.name),
+        el('span', 'rsize', formatSize(item.bytes.length))
+      );
 
-      const ico = document.createElement('span');
-      ico.className = isImg ? 'pdficon img' : 'pdficon';
-      ico.textContent = isImg ? 'IMG' : 'PDF';
-
-      const meta = document.createElement('div');
-      meta.className = 'rmeta';
-      const name = document.createElement('span');
-      name.className = 'rname';
-      name.textContent = item.name;
-      const size = document.createElement('span');
-      size.className = 'rsize';
-      size.textContent = formatSize(item.bytes.length);
-      meta.append(name, size);
-
-      const link = document.createElement('a');
-      link.className = 'download';
+      const link = el('a', 'download', 'Download');
       link.href = url;
       link.download = item.name;
-      link.textContent = 'Download';
 
-      row.append(ico, meta, link);
-      $('resultList').append(row);
+      row.append(el('span', isImg ? 'pdficon img' : 'pdficon', isImg ? 'IMG' : 'PDF'), meta, link);
+      resultListEl.append(row);
     });
 
     const unit = outputs[0]?.type === 'image/jpeg' ? 'image' : 'PDF';
-    $('resultCount').textContent = `${outputs.length} ${unit}${outputs.length === 1 ? '' : 's'} created`;
-    $('zip').classList.toggle('hidden', outputs.length < 2);
-    $('zip').disabled = false;
-    $('results').classList.remove('hidden');
+    resultCountEl.textContent = `${plural(outputs.length, unit)} created`;
+    zipBtn.classList.toggle('hidden', outputs.length < 2);
+    zipBtn.disabled = false;
+    resultsEl.classList.remove('hidden');
   }
 
   // Mode switching
   function setMode(next) {
     mode = next;
-    document.querySelectorAll('.mode').forEach(b => {
+    modeButtons.forEach(b => {
       const active = b.dataset.mode === mode;
       b.classList.toggle('active', active);
       b.setAttribute('aria-pressed', String(active));
     });
     Object.entries(MODE_CONTROLS).forEach(([key, id]) => $(id).classList.toggle('hidden', mode !== key));
 
-    clearResults();
-    renderFileArea();
-    updateReadyStatus();
+    syncFileChange();
   }
 
-  document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  modeButtons.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
   $('quality').addEventListener('input', () => {
     $('qualityValue').textContent = $('quality').value + '%';
@@ -507,14 +508,13 @@
     renderFileArea();
     setStatus('Reading your PDF…');
 
-    file.arrayBuffer()
-      .then(async bytes => {
-        const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: false });
+    readPdfFile(file)
+      .then(({ bytes, pages }) => {
         if (sourceFile !== file) return;
-        pageCount = doc.getPageCount();
-        sourceBytes = new Uint8Array(bytes);
+        pageCount = pages;
+        sourceBytes = bytes;
         sourceReading = false;
-        sourceStatus = `${formatSize(file.size)} · ${pageCount} page${pageCount === 1 ? '' : 's'}`;
+        sourceStatus = `${formatSize(file.size)} · ${plural(pages, 'page')}`;
         renderFileArea();
         updateReadyStatus();
       })
@@ -525,7 +525,7 @@
         sourceStatus = 'Could not read file';
         renderFileArea();
         setStatus(
-          /encrypted|password/i.test(err.message)
+          err.isEncrypted
             ? 'This PDF appears to be password-protected. Please use an unlocked PDF.'
             : 'Could not read this PDF. It may be damaged or unsupported.',
           true
@@ -548,16 +548,11 @@
 
     for (const file of valid) {
       try {
-        const buf = await file.arrayBuffer();
-        const doc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: false });
-        mergeQueue.push({
-          file,
-          bytes: new Uint8Array(buf),
-          pages: doc.getPageCount(),
-        });
+        const { bytes, pages } = await readPdfFile(file);
+        mergeQueue.push({ file, bytes, pages });
         added++;
       } catch (err) {
-        failedMsg = /encrypted|password/i.test(err.message)
+        failedMsg = err.isEncrypted
           ? `${file.name} is password-protected. Please use unlocked PDFs.`
           : `Could not read ${file.name}.`;
       }
@@ -566,7 +561,7 @@
     renderFileArea();
 
     if (failedMsg) setStatus(failedMsg, true);
-    else if (rejected > 0) setStatus(`Added ${added} PDF${added === 1 ? '' : 's'}. Ignored ${rejected} non-PDF file${rejected === 1 ? '' : 's'}.`, true);
+    else if (rejected > 0) setStatus(`Added ${plural(added, 'PDF')}. Ignored ${plural(rejected, 'non-PDF file')}.`, true);
     else updateReadyStatus();
   }
 
@@ -582,7 +577,7 @@
     renderFileArea();
 
     if (rejected > 0) {
-      setStatus(`Added ${valid.length} image${valid.length === 1 ? '' : 's'}. Ignored ${rejected} unsupported file${rejected === 1 ? '' : 's'}.`, true);
+      setStatus(`Added ${plural(valid.length, 'image')}. Ignored ${plural(rejected, 'unsupported file')}.`, true);
     } else {
       updateReadyStatus();
     }
@@ -671,12 +666,10 @@
         const scale = Math.max(0.75, Math.min(1.6, 2500 / Math.max(base.width, base.height)));
         const viewport = page.getViewport({ scale });
 
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        const ctx = canvas.getContext('2d', { alpha: false });
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const { canvas, ctx } = createWhiteCanvas(
+          Math.ceil(viewport.width),
+          Math.ceil(viewport.height)
+        );
 
         await page.render({ canvasContext: ctx, viewport }).promise;
         const jpgBytes = await canvasToJpegBytes(canvas, quality);
@@ -709,12 +702,7 @@
   // Image compression
   async function compressOneImage(file, targetBytes) {
     const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const { canvas, ctx } = createWhiteCanvas(bitmap.width, bitmap.height);
     ctx.drawImage(bitmap, 0, 0);
     bitmap.close?.();
 
@@ -747,13 +735,13 @@
       if (!isImageFile(file)) throw Error(`${file.name} is not a supported image.`);
       setStatus(`Compressing image ${i + 1} of ${selectedImages.length}: ${file.name}…`);
       const bytes = await compressOneImage(file, targetBytes);
-      const base = file.name.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_') || 'image';
+      const base = sanitizeName(file.name.replace(/\.[^.]+$/, ''), 'image');
       outputs.push({ name: `${base}_compressed.jpg`, bytes, type: 'image/jpeg' });
     }
 
     showOutputs();
     const details = outputs.map((o, i) => `${selectedImages[i].name}: ${formatSize(o.bytes.length)}`).join(' · ');
-    setStatus(`Finished compressing ${outputs.length} image(s). ${details}`);
+    setStatus(`Finished compressing ${plural(outputs.length, 'image')}. ${details}`);
   }
 
   // PDF Merging
@@ -769,7 +757,7 @@
     }
 
     const mergedBytes = await mergedDoc.save();
-    let outName = ($('mergeName').value || 'merged.pdf').trim().replace(/[^\w.-]+/g, '_');
+    let outName = sanitizeName(($('mergeName').value || 'merged.pdf').trim(), 'merged.pdf');
     if (!outName.toLowerCase().endsWith('.pdf')) outName += '.pdf';
 
     outputs = [{ name: outName, bytes: mergedBytes }];
@@ -777,60 +765,64 @@
     setStatus(`Merged ${mergeQueue.length} PDFs (${mergedDoc.getPageCount()} pages total, ${formatSize(mergedBytes.length)}).`);
   }
 
+  async function runSplitPdf() {
+    if (!sourceBytes) return;
+    setStatus('Splitting your PDF…');
+
+    let groups = [];
+    if (mode === 'each') groups = Array.from({ length: pageCount }, (_, i) => [i]);
+    else if (mode === 'ranges') groups = parseGroups($('ranges').value);
+    else if (mode === 'extract') groups = parseGroups($('pages').value);
+    else if (mode === 'interval') {
+      const n = Number($('interval').value);
+      if (!Number.isInteger(n) || n < 1) throw Error('Enter a whole number greater than zero.');
+      for (let i = 0; i < pageCount; i += n) {
+        groups.push(Array.from({ length: Math.min(n, pageCount - i) }, (_, j) => i + j));
+      }
+    }
+
+    if (!groups.length) throw Error('No pages selected.');
+    if (groups.length > 500) throw Error('Please create 500 or fewer output files at a time.');
+
+    const srcDoc = await PDFLib.PDFDocument.load(sourceBytes);
+    const base = safeBase();
+
+    for (let i = 0; i < groups.length; i++) {
+      const indices = groups[i];
+      const bytes = await makePdf(srcDoc, indices);
+      const suffix = mode === 'each'
+        ? 'page_' + String(indices[0] + 1).padStart(3, '0')
+        : mode === 'ranges'
+          ? `pages_${indices[0] + 1}-${indices[indices.length - 1] + 1}`
+          : (mode === 'extract' ? 'extract_' : 'part_') + String(i + 1).padStart(2, '0');
+      outputs.push({ name: `${base}_${suffix}.pdf`, bytes });
+      setStatus(`Creating PDF ${i + 1} of ${groups.length}…`);
+    }
+
+    showOutputs();
+    setStatus(`Done! Your ${outputs.length} PDF file${outputs.length === 1 ? ' is' : 's are'} ready to download.`);
+  }
+
   // Unified primary action
+  const RUNNERS = {
+    image: runCompressImages,
+    merge: runMergePdfs,
+    compress: () => sourceBytes && compressPdf(),
+    each: () => sourceBytes && runSplitPdf(),
+    ranges: () => sourceBytes && runSplitPdf(),
+    extract: () => sourceBytes && runSplitPdf(),
+    interval: () => sourceBytes && runSplitPdf(),
+  };
+
   actionBtn.addEventListener('click', async () => {
     if (busy) return;
     busy = true;
-    $('zip').disabled = true;
+    zipBtn.disabled = true;
     clearResults();
     updateActionButton();
 
     try {
-      if (mode === 'image') {
-        await runCompressImages();
-      } else if (mode === 'merge') {
-        await runMergePdfs();
-      } else if (mode === 'compress') {
-        if (!sourceBytes) return;
-        await compressPdf();
-      } else {
-        if (!sourceBytes) return;
-        setStatus('Splitting your PDF…');
-
-        let groups = [];
-        if (mode === 'each') groups = Array.from({ length: pageCount }, (_, i) => [i]);
-        else if (mode === 'ranges') groups = parseGroups($('ranges').value);
-        else if (mode === 'extract') groups = parseGroups($('pages').value);
-        else if (mode === 'interval') {
-          const n = Number($('interval').value);
-          if (!Number.isInteger(n) || n < 1) throw Error('Enter a whole number greater than zero.');
-          for (let i = 0; i < pageCount; i += n) {
-            groups.push(Array.from({ length: Math.min(n, pageCount - i) }, (_, j) => i + j));
-          }
-        }
-
-        if (!groups.length) throw Error('No pages selected.');
-        if (groups.length > 500) throw Error('Please create 500 or fewer output files at a time.');
-
-        const srcDoc = await PDFLib.PDFDocument.load(sourceBytes);
-        const base = safeBase();
-        outputs = [];
-
-        for (let i = 0; i < groups.length; i++) {
-          const indices = groups[i];
-          const bytes = await makePdf(srcDoc, indices);
-          const suffix = mode === 'each'
-            ? 'page_' + String(indices[0] + 1).padStart(3, '0')
-            : mode === 'ranges'
-              ? `pages_${indices[0] + 1}-${indices[indices.length - 1] + 1}`
-              : (mode === 'extract' ? 'extract_' : 'part_') + String(i + 1).padStart(2, '0');
-          outputs.push({ name: `${base}_${suffix}.pdf`, bytes });
-          setStatus(`Creating PDF ${i + 1} of ${groups.length}…`);
-        }
-
-        showOutputs();
-        setStatus(`Done! Your ${outputs.length} PDF file${outputs.length === 1 ? ' is' : 's are'} ready to download.`);
-      }
+      await RUNNERS[mode]?.();
     } catch (err) {
       setStatus(err.message || 'Something went wrong while processing your files.', true);
     } finally {
@@ -840,9 +832,9 @@
   });
 
   // ZIP & Reset
-  $('zip').addEventListener('click', async () => {
+  zipBtn.addEventListener('click', async () => {
     if (!outputs.length) return;
-    $('zip').disabled = true;
+    zipBtn.disabled = true;
     setStatus('Preparing ZIP archive…');
     try {
       const zip = new JSZip();
@@ -854,7 +846,7 @@
     } catch {
       setStatus('Could not create ZIP. Try downloading the files individually.', true);
     } finally {
-      $('zip').disabled = false;
+      zipBtn.disabled = false;
     }
   });
 
@@ -867,11 +859,7 @@
       mergeQueue = [];
       $('mergeName').value = 'merged.pdf';
     } else {
-      sourceFile = null;
-      sourceBytes = null;
-      sourceStatus = '';
-      sourceReading = false;
-      pageCount = 0;
+      resetSinglePdf();
       $('ranges').value = '';
       $('pages').value = '';
       $('interval').value = '5';
@@ -883,9 +871,7 @@
       $('targetMB').value = '2';
     }
 
-    clearResults();
-    renderFileArea();
-    updateReadyStatus();
+    syncFileChange();
   });
 
   // Initial render

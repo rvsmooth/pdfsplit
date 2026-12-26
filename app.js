@@ -781,17 +781,28 @@
       }
     }
 
+    const SPLIT_WARN_LIMIT = 500;
+
     if (!groups.length) throw Error('No pages selected.');
-    if (groups.length > 500) throw Error('Please create 500 or fewer output files at a time.');
+    if (groups.length > SPLIT_WARN_LIMIT) {
+      const ok = confirm(
+        `This will create ${groups.length} separate PDF files, which may use a lot of memory and slow down or freeze your browser tab.\n\nDo you want to continue?`
+      );
+      if (!ok) {
+        setStatus('Split cancelled.');
+        return;
+      }
+    }
 
     const srcDoc = await PDFLib.PDFDocument.load(sourceBytes);
     const base = safeBase();
+    const pagePad = Math.max(3, String(pageCount).length);
 
     for (let i = 0; i < groups.length; i++) {
       const indices = groups[i];
       const bytes = await makePdf(srcDoc, indices);
       const suffix = mode === 'each'
-        ? 'page_' + String(indices[0] + 1).padStart(3, '0')
+        ? 'page_' + String(indices[0] + 1).padStart(pagePad, '0')
         : mode === 'ranges'
           ? `pages_${indices[0] + 1}-${indices[indices.length - 1] + 1}`
           : (mode === 'extract' ? 'extract_' : 'part_') + String(i + 1).padStart(2, '0');

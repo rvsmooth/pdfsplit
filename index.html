@@ -55,6 +55,35 @@
     <section class="panel">
       <div class="step-head">
         <span class="step-num">1</span>
+        <div class="section-title" id="fileSectionTitle">Add your PDF</div>
+      </div>
+
+      <div class="drop" id="drop">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+          </svg>
+        </div>
+        <h2 id="dropTitle">Drop your PDF here</h2>
+        <p id="dropSubtitle">or choose a file from your device · PDF up to your browser's available memory</p>
+        <button type="button" class="primary" id="browse">Choose PDF</button>
+        <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
+      </div>
+
+      <div class="file-tray hidden" id="fileTray">
+        <div class="file-tray-head">
+          <span class="file-tray-summary" id="fileTraySummary"></span>
+          <div class="file-tray-actions">
+            <button type="button" class="secondary" id="addMore">Change PDF</button>
+          </div>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="step-head">
+        <span class="step-num">2</span>
         <div class="section-title">Choose a tool</div>
       </div>
 
@@ -139,35 +168,6 @@
             <span><strong>Compress images</strong><small>JPG, PNG &amp; WebP target size</small></span>
           </button>
         </div>
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="step-head">
-        <span class="step-num">2</span>
-        <div class="section-title" id="fileSectionTitle">Add your PDF</div>
-      </div>
-
-      <div class="drop" id="drop">
-        <div class="upload-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <path d="M12 16V4m-4 4 4-4 4 4"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
-          </svg>
-        </div>
-        <h2 id="dropTitle">Drop your PDF here</h2>
-        <p id="dropSubtitle">or choose a file from your device · PDF up to your browser's available memory</p>
-        <button type="button" class="primary" id="browse">Choose PDF</button>
-        <input type="file" id="file" accept="application/pdf,.pdf" class="hidden">
-      </div>
-
-      <div class="file-tray hidden" id="fileTray">
-        <div class="file-tray-head">
-          <span class="file-tray-summary" id="fileTraySummary"></span>
-          <div class="file-tray-actions">
-            <button type="button" class="secondary" id="addMore">Change PDF</button>
-          </div>
-        </div>
-        <div class="file-list" id="fileList"></div>
       </div>
 
       <div class="controls hidden" id="imageControls">
